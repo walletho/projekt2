@@ -1,5 +1,8 @@
 const canvas = document.getElementById("game");
 const context = canvas.getContext("2d");
+const scoreElement = document.getElementById("score");
+const gameStatusElement = document.getElementById("game-status");
+const restartButton = document.getElementById("restart-button");
 
 const columns = 10;
 const rows = 20;
@@ -45,6 +48,8 @@ const board = createBoard();
 
 let activePiece = createPiece();
 let lastDropTime = 0;
+let score = 0;
+let isGameOver = false;
 
 function createBoard() {
   return Array.from({ length: rows }, () => Array(columns).fill(0));
@@ -92,6 +97,18 @@ function drawGrid() {
     context.lineTo(columns * blockSize, y * blockSize);
     context.stroke();
   }
+}
+
+function drawGameOverOverlay() {
+  context.fillStyle = "rgba(17, 24, 39, 0.75)";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  context.fillStyle = "#ffffff";
+  context.textAlign = "center";
+  context.font = "bold 28px Arial";
+  context.fillText("Game Over", canvas.width / 2, canvas.height / 2 - 10);
+  context.font = "16px Arial";
+  context.fillText("Klicke auf Neustart", canvas.width / 2, canvas.height / 2 + 24);
 }
 
 function drawBoard() {
@@ -149,17 +166,50 @@ function mergePiece() {
   }
 }
 
+function clearFullRows() {
+  let clearedRows = 0;
+
+  for (let y = rows - 1; y >= 0; y -= 1) {
+    const rowIsFull = board[y].every((cell) => cell !== 0);
+
+    if (!rowIsFull) {
+      continue;
+    }
+
+    board.splice(y, 1);
+    board.unshift(Array(columns).fill(0));
+    clearedRows += 1;
+    y += 1;
+  }
+
+  if (clearedRows > 0) {
+    score += clearedRows * 100;
+    updateScore();
+  }
+}
+
+function updateScore() {
+  scoreElement.textContent = String(score);
+}
+
+function updateStatus(text) {
+  gameStatusElement.textContent = text;
+}
+
 function spawnNewPiece() {
   activePiece = createPiece();
 
   if (!isValidMove(activePiece)) {
-    for (let y = 0; y < rows; y += 1) {
-      board[y].fill(0);
-    }
+    isGameOver = true;
+    updateStatus("Game Over");
   }
 }
 
 function movePiece(moveX, moveY) {
+  if (isGameOver) {
+    return;
+  }
+
   if (isValidMove(activePiece, moveX, moveY)) {
     activePiece.x += moveX;
     activePiece.y += moveY;
@@ -168,6 +218,7 @@ function movePiece(moveX, moveY) {
 
   if (moveY > 0) {
     mergePiece();
+    clearFullRows();
     spawnNewPiece();
   }
 }
@@ -197,34 +248,92 @@ function rotatePiece() {
 }
 
 function update(time = 0) {
-  if (time - lastDropTime > dropInterval) {
+  if (!isGameOver && time - lastDropTime > dropInterval) {
     movePiece(0, 1);
     lastDropTime = time;
   }
 
   drawGrid();
   drawBoard();
-  drawPiece(activePiece);
+
+  if (!isGameOver) {
+    drawPiece(activePiece);
+  } else {
+    drawGameOverOverlay();
+  }
 
   requestAnimationFrame(update);
 }
 
 document.addEventListener("keydown", (event) => {
+  if (isGameOver) {
+    return;
+  }
+
   if (event.key === "ArrowLeft") {
+    event.preventDefault();
     movePiece(-1, 0);
   }
 
   if (event.key === "ArrowRight") {
+    event.preventDefault();
     movePiece(1, 0);
   }
 
   if (event.key === "ArrowDown") {
+    event.preventDefault();
     movePiece(0, 1);
   }
 
   if (event.key === "ArrowUp") {
+    event.preventDefault();
     rotatePiece();
   }
 });
 
+function restartGame() {
+  for (let y = 0; y < rows; y += 1) {
+    board[y].fill(0);
+  }
+
+  score = 0;
+  isGameOver = false;
+  activePiece = createPiece();
+  lastDropTime = 0;
+
+  updateScore();
+  updateStatus("Laeuft");
+}
+
+restartButton.addEventListener("click", restartGame);
+
+updateScore();
+updateStatus("Laeuft");
 update();
+
+globalThis.__tetrisTest = {
+  board,
+  clearFullRows,
+  createBoard,
+  createPiece,
+  isValidMove,
+  movePiece,
+  restartGame,
+  rotatePiece,
+  rotateShape,
+  getState() {
+    return {
+      activePiece,
+      isGameOver,
+      score,
+    };
+  },
+  setActivePiece(piece) {
+    activePiece = piece;
+  },
+  setBoard(nextBoard) {
+    for (let y = 0; y < rows; y += 1) {
+      board[y] = [...nextBoard[y]];
+    }
+  },
+};

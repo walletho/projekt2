@@ -9,10 +9,21 @@
   <body>
     <main class="page">
       <section class="game-card">
-        <h1>Tetris</h1>
-        <p class="intro">
-          Kleine Web-App als Lernprojekt mit HTML, CSS, JavaScript und Canvas.
-        </p>
+        <div class="header">
+          <div>
+            <h1>Tetris</h1>
+            <p class="intro">
+              Kleine Web-App als Lernprojekt mit HTML, CSS, JavaScript und Canvas.
+            </p>
+          </div>
+
+          <button id="restart-button" type="button">Neustart</button>
+        </div>
+
+        <div class="status-bar">
+          <p>Score: <span id="score">0</span></p>
+          <p id="game-status">Laeuft</p>
+        </div>
 
         <canvas
           id="game"
@@ -23,7 +34,7 @@
 
         <div class="info">
           <p>Pfeiltasten: links, rechts, runter, hoch zum Drehen</p>
-          <p>Diese Version nutzt eine einfache Grundlogik ohne Framework.</p>
+          <p>Volle Reihen werden geloescht und geben Punkte.</p>
         </div>
       </section>
     </main>
